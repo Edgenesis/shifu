@@ -93,6 +93,8 @@ echo "running on $build_os/$build_arch, tar name should be $aio_tar_name"
 
 
 if [ $1 = "build_demo" ]; then
+    # A failed Docker export must not be masked by gzip succeeding.
+    set -o pipefail
     echo "building demo"
     for shifu_image in "${SHIFU_IMG_LIST[@]}"
     do
@@ -116,7 +118,7 @@ if [ $1 = "build_demo" ]; then
         IFS=':' read -r -a array2 <<< "$last_element"
         tar_name=${array2[0]}".tar.gz"
         echo "compressing: "$shifu_image":$SHIFU_IMG_VERSION"
-        docker save "$shifu_image":$SHIFU_IMG_VERSION | gzip > $BUILD_DIR/$IMG_DIR/$tar_name
+        docker save --platform="linux/$build_arch" "$shifu_image":$SHIFU_IMG_VERSION | gzip > $BUILD_DIR/$IMG_DIR/$tar_name
     done
 
     for util_image in "${UTIL_IMG_LIST[@]}"
@@ -126,7 +128,7 @@ if [ $1 = "build_demo" ]; then
         IFS=':' read -r -a array2 <<< "$last_element"
         tar_name=${array2[0]}".tar.gz"
         echo "compressing: "$util_image""
-        docker save "$util_image" | gzip > $BUILD_DIR/$IMG_DIR/$tar_name
+        docker save --platform="linux/$build_arch" "$util_image" | gzip > $BUILD_DIR/$IMG_DIR/$tar_name
     done
 
     mkdir -p $BUILD_DIR/$UTIL_DIR
