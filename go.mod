@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/briandowns/spinner v1.23.2
-	github.com/eclipse/paho.mqtt.golang v1.5.1
+	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/gopcua/opcua v0.9.4
 	github.com/imdario/mergo v0.3.16
