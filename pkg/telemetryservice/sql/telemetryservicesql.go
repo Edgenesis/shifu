@@ -56,11 +56,27 @@ func BindSQLServiceHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = dbDriver.SendToDB(context.TODO(), *request.Spec.Sku, request.RawData)
+	err = dbDriver.SendToDB(context.TODO(), getDeviceName(r, &request), request.RawData)
 	if err != nil {
 		logger.Errorf("Error to Send to %s, error: %s", *request.SQLConnectionSetting.DBType, err.Error())
 		http.Error(w, "Error to send to server", http.StatusBadRequest)
 	}
+}
+
+// getDeviceName returns the name of the EdgeDevice that produced the telemetry.
+// deviceShifu sets it in the Device-Name header; the SKU is only used as a
+// fallback for senders that don't set the header, since several devices can
+// share the same SKU.
+func getDeviceName(r *http.Request, request *v1alpha1.TelemetryRequest) string {
+	if deviceName := r.Header.Get(deviceshifubase.DeviceNameHeaderField); deviceName != "" {
+		return deviceName
+	}
+
+	if request.Spec != nil && request.Spec.Sku != nil {
+		return *request.Spec.Sku
+	}
+
+	return ""
 }
 
 func injectSecret(setting *v1alpha1.SQLConnectionSetting) {
