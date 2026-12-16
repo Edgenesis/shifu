@@ -3,6 +3,7 @@ package sql
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/edgenesis/shifu/pkg/deviceshifu/deviceshifubase"
 	"github.com/edgenesis/shifu/pkg/deviceshifu/unitest"
 	"github.com/edgenesis/shifu/pkg/k8s/api/v1alpha1"
 	"github.com/edgenesis/shifu/pkg/telemetryservice/utils"
@@ -196,5 +197,44 @@ func TestInjectSecret(t *testing.T) {
 		injectSecret(c.setting)
 		assert.Equal(t, c.specUsername, *c.setting.UserName)
 		assert.Equal(t, c.specPassword, *c.setting.Secret)
+	}
+}
+
+func TestGetDeviceName(t *testing.T) {
+	testCases := []struct {
+		desc       string
+		header     string
+		request    *v1alpha1.TelemetryRequest
+		expectName string
+	}{
+		{
+			desc:   "device name header takes precedence over SKU",
+			header: "test-device-1",
+			request: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{Sku: unitest.ToPointer("shared-sku")},
+			},
+			expectName: "test-device-1",
+		},
+		{
+			desc: "fall back to SKU without device name header",
+			request: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{Sku: unitest.ToPointer("shared-sku")},
+			},
+			expectName: "shared-sku",
+		},
+		{
+			desc:       "no header and no spec",
+			request:    &v1alpha1.TelemetryRequest{},
+			expectName: "",
+		},
+	}
+	for _, tC := range testCases {
+		t.Run(tC.desc, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "test:80", nil)
+			if tC.header != "" {
+				req.Header.Set(deviceshifubase.DeviceNameHeaderField, tC.header)
+			}
+			assert.Equal(t, tC.expectName, getDeviceName(req, tC.request))
+		})
 	}
 }
