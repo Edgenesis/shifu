@@ -215,11 +215,13 @@ func (ds *DeviceShifuLwM2M) collectHTTPTelemtries() (bool, error) {
 				}
 
 				resp := &http.Response{
-					Body: io.NopCloser(strings.NewReader(data)),
+					Header: make(http.Header),
+					Body:   io.NopCloser(strings.NewReader(data)),
 				}
 
 				telemetryCollectionService, exist := deviceshifubase.TelemetryCollectionServiceMap[telemetry]
 				if exist && *telemetryCollectionService.TelemetryServiceEndpoint != "" {
+					resp.Header.Add(deviceshifubase.DeviceNameHeaderField, ds.base.EdgeDevice.Name)
 					err = deviceshifubase.PushTelemetryCollectionService(&telemetryCollectionService, &ds.base.EdgeDevice.Spec, resp)
 					if err != nil {
 						return false, err
