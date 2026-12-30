@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/edgenesis/shifu/pkg/deviceshifu/deviceshifubase"
 	"github.com/edgenesis/shifu/pkg/telemetryservice/sql/mysql"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/edgenesis/shifu/pkg/k8s/api/v1alpha1"
 	"github.com/edgenesis/shifu/pkg/logger"
+	"github.com/edgenesis/shifu/pkg/telemetryservice/sql/iotdb"
 	"github.com/edgenesis/shifu/pkg/telemetryservice/sql/tdengine"
 )
 
@@ -36,6 +38,12 @@ func BindSQLServiceHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if request.SQLConnectionSetting == nil || request.SQLConnectionSetting.DBType == nil {
+		logger.Errorf("empty SQLConnectionSetting or DBType")
+		http.Error(w, "Error to send to server", http.StatusBadRequest)
+		return
+	}
+
 	injectSecret(request.SQLConnectionSetting)
 
 	var dbDriver template.DBDriver
@@ -47,6 +55,10 @@ func BindSQLServiceHandler(w http.ResponseWriter, r *http.Request) {
 		dbDriver = &mysql.DBHelper{Settings: request.SQLConnectionSetting}
 	case v1alpha1.DBTypeSQLServer:
 		dbDriver = &sqlserver.DBHelper{Settings: request.SQLConnectionSetting}
+	case v1alpha1.DBTypeIoTDB:
+		dbDriver = &iotdb.DBHelper{Settings: request.SQLConnectionSetting, Model: iotdb.ModelTable}
+	case v1alpha1.DBTypeIoTDBTree:
+		dbDriver = &iotdb.DBHelper{Settings: request.SQLConnectionSetting, Model: iotdb.ModelTree}
 	default:
 		err = fmt.Errorf("UnSupport DB Type")
 	}
@@ -56,11 +68,29 @@ func BindSQLServiceHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = dbDriver.SendToDB(context.TODO(), *request.Spec.Sku, request.RawData)
+	deviceName := sqlDeviceName(r, &request)
+	if deviceName == "" {
+		logger.Errorf("empty device name")
+		http.Error(w, "Error to send to server", http.StatusBadRequest)
+		return
+	}
+
+	err = dbDriver.SendToDB(context.TODO(), deviceName, request.RawData)
 	if err != nil {
 		logger.Errorf("Error to Send to %s, error: %s", *request.SQLConnectionSetting.DBType, err.Error())
 		http.Error(w, "Error to send to server", http.StatusBadRequest)
 	}
+}
+
+func sqlDeviceName(r *http.Request, request *v1alpha1.TelemetryRequest) string {
+	deviceName := ""
+	if request.Spec != nil && request.Spec.Sku != nil {
+		deviceName = strings.TrimSpace(*request.Spec.Sku)
+	}
+	if headerName := strings.TrimSpace(r.Header.Get(deviceshifubase.DeviceNameHeaderField)); headerName != "" {
+		deviceName = headerName
+	}
+	return deviceName
 }
 
 func injectSecret(setting *v1alpha1.SQLConnectionSetting) {

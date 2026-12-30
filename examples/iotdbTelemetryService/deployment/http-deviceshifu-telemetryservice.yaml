@@ -1,0 +1,35 @@
+apiVersion: shifu.edgenesis.io/v1alpha1
+kind: TelemetryService
+metadata:
+  name: push-endpoint-iotdb-table
+  namespace: devices
+spec:
+  telemetryServiceEndpoint: http://telemetryservice.shifu-service.svc.cluster.local
+  serviceSettings:
+    SQLSetting:
+      # Replace with the IoTDB Thrift endpoint.
+      serverAddress: 192.168.14.163:6667
+      username: root
+      secret: iotdb-credentials
+      dbName: shifu
+      dbTable: telemetry
+      dbtype: IoTDB
+---
+apiVersion: shifu.edgenesis.io/v1alpha1
+kind: TelemetryService
+metadata:
+  name: push-endpoint-iotdb-tree
+  namespace: devices
+spec:
+  telemetryServiceEndpoint: http://telemetryservice.shifu-service.svc.cluster.local
+  serviceSettings:
+    SQLSetting:
+      # Replace with the IoTDB Thrift endpoint.
+      serverAddress: 192.168.14.163:6667
+      username: root
+      secret: iotdb-credentials
+      # "root.shifu" and "shifu" both resolve to root.shifu.
+      dbName: root.shifu
+      # In the Tree model, dbTable is the measurement name.
+      dbTable: telemetry
+      dbtype: IoTDBTree

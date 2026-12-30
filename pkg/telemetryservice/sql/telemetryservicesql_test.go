@@ -3,6 +3,7 @@ package sql
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/edgenesis/shifu/pkg/deviceshifu/deviceshifubase"
 	"github.com/edgenesis/shifu/pkg/deviceshifu/unitest"
 	"github.com/edgenesis/shifu/pkg/k8s/api/v1alpha1"
 	"github.com/edgenesis/shifu/pkg/telemetryservice/utils"
@@ -89,6 +90,82 @@ func TestBindSQLServiceHandler(t *testing.T) {
 				RawData: []byte("test"),
 			},
 		},
+		{
+			desc:       "testCase6 db Type IoTDB",
+			expectResp: "Error to send to server\n",
+			requestBody: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{
+					Sku: unitest.ToPointer("testDevice"),
+				},
+				SQLConnectionSetting: &v1alpha1.SQLConnectionSetting{
+					ServerAddress: unitest.ToPointer("http://iotdb:6667"),
+					DBType:        unitest.ToPointer(v1alpha1.DBTypeIoTDB),
+					UserName:      unitest.ToPointer("test"),
+					Secret:        unitest.ToPointer("test"),
+					DBName:        unitest.ToPointer("test"),
+					DBTable:       unitest.ToPointer("test"),
+				},
+				RawData: []byte("test"),
+			},
+		},
+		{
+			desc:       "testCase7 db Type IoTDBTree",
+			expectResp: "Error to send to server\n",
+			requestBody: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{
+					Sku: unitest.ToPointer("testDevice"),
+				},
+				SQLConnectionSetting: &v1alpha1.SQLConnectionSetting{
+					ServerAddress: unitest.ToPointer("http://iotdb:6667"),
+					DBType:        unitest.ToPointer(v1alpha1.DBTypeIoTDBTree),
+					UserName:      unitest.ToPointer("test"),
+					Secret:        unitest.ToPointer("test"),
+					DBName:        unitest.ToPointer("test"),
+					DBTable:       unitest.ToPointer("test"),
+				},
+				RawData: []byte("test"),
+			},
+		},
+		{
+			desc:       "testCase8 missing SQLConnectionSetting",
+			expectResp: "Error to send to server\n",
+			requestBody: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{
+					Sku: unitest.ToPointer("testDevice"),
+				},
+				RawData: []byte("test"),
+			},
+		},
+		{
+			desc:       "testCase9 missing DBType",
+			expectResp: "Error to send to server\n",
+			requestBody: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{
+					Sku: unitest.ToPointer("testDevice"),
+				},
+				SQLConnectionSetting: &v1alpha1.SQLConnectionSetting{
+					ServerAddress: unitest.ToPointer("http://iotdb:6667"),
+					DBName:        unitest.ToPointer("test"),
+					DBTable:       unitest.ToPointer("test"),
+				},
+				RawData: []byte("test"),
+			},
+		},
+		{
+			desc:       "testCase10 missing device name",
+			expectResp: "Error to send to server\n",
+			requestBody: &v1alpha1.TelemetryRequest{
+				SQLConnectionSetting: &v1alpha1.SQLConnectionSetting{
+					ServerAddress: unitest.ToPointer("http://iotdb:6667"),
+					DBType:        unitest.ToPointer(v1alpha1.DBTypeIoTDB),
+					UserName:      unitest.ToPointer("test"),
+					Secret:        unitest.ToPointer("test"),
+					DBName:        unitest.ToPointer("test"),
+					DBTable:       unitest.ToPointer("test"),
+				},
+				RawData: []byte("test"),
+			},
+		},
 	}
 	for _, tC := range testCases {
 		t.Run(tC.desc, func(t *testing.T) {
@@ -108,6 +185,51 @@ func TestBindSQLServiceHandler(t *testing.T) {
 		})
 	}
 
+}
+
+func TestSQLDeviceName(t *testing.T) {
+	testCases := []struct {
+		name    string
+		header  string
+		request *v1alpha1.TelemetryRequest
+		want    string
+	}{
+		{
+			name: "sku fallback",
+			request: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{Sku: unitest.ToPointer("sku-1")},
+			},
+			want: "sku-1",
+		},
+		{
+			name:   "header wins over sku",
+			header: "device-a",
+			request: &v1alpha1.TelemetryRequest{
+				Spec: &v1alpha1.EdgeDeviceSpec{Sku: unitest.ToPointer("sku-1")},
+			},
+			want: "device-a",
+		},
+		{
+			name:    "header without spec",
+			header:  "device-b",
+			request: &v1alpha1.TelemetryRequest{},
+			want:    "device-b",
+		},
+		{
+			name:    "empty",
+			request: &v1alpha1.TelemetryRequest{},
+			want:    "",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/sql", nil)
+			if testCase.header != "" {
+				req.Header.Set(deviceshifubase.DeviceNameHeaderField, testCase.header)
+			}
+			assert.Equal(t, testCase.want, sqlDeviceName(req, testCase.request))
+		})
+	}
 }
 
 func TestInjectSecret(t *testing.T) {

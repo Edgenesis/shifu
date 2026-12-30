@@ -125,4 +125,6 @@ const (
 	DBTypeTDengine  DBType = "TDengine"
 	DBTypeMySQL     DBType = "MySQL"
 	DBTypeSQLServer DBType = "SQLServer"
+	DBTypeIoTDB     DBType = "IoTDB"
+	DBTypeIoTDBTree DBType = "IoTDBTree"
 )

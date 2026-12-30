@@ -76,4 +76,8 @@ type TelemetryServiceRequest struct {
 When `TelemetryService` receives such request, it will use `EndpointSpec` to connect to required telemetry endpoint and send raw telemetry data over. 
 How to deal with telemetry raw data would be determined by the user.
 
+The SQL telemetry endpoint also supports Apache IoTDB 2.x with the Table and
+Tree models. See
+[telemetry-service-IoTDB.md](telemetry-service-IoTDB.md) for details.
+
 Currently, `TelemetryService` support HTTP, MySQL, TDengine, MQTT, MinIO endpoints, and we plan to support more protocols.
