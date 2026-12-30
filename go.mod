@@ -21,7 +21,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/taosdata/driver-go/v3 v3.9.0
 	go.uber.org/zap v1.28.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	gopkg.in/yaml.v2 v2.4.0
 	gopkg.in/yaml.v3 v3.0.1
 	k8s.io/api v0.37.4
