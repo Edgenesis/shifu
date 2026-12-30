@@ -13,7 +13,7 @@ require (
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/mochi-co/mqtt v1.3.2
 	github.com/onsi/ginkgo/v2 v2.37.0
-	github.com/onsi/gomega v1.47.5
+	github.com/onsi/gomega v1.47.6
 	github.com/openai/openai-go v1.12.0
 	github.com/pion/dtls/v3 v3.1.16
 	github.com/plgd-dev/go-coap/v3 v3.10.0
